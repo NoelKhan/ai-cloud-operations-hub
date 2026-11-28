@@ -1,0 +1,15 @@
+# Dockerfile.dev for React Frontend (Development with hot reload)
+FROM node:18-alpine
+
+WORKDIR /app
+
+ENV REACT_APP_API_URL=http://localhost:4000
+
+COPY package*.json ./
+RUN npm install
+
+COPY . .
+
+EXPOSE 3000
+
+CMD ["npm", "start"]
