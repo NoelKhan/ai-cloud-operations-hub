@@ -138,7 +138,7 @@ ON CONFLICT (key) DO NOTHING;
 -- ============================================
 
 -- Daily cost summary
-CREATE VIEW IF NOT EXISTS daily_cost_summary AS
+CREATE OR REPLACE VIEW daily_cost_summary AS
 SELECT
   DATE(timestamp) AS date,
   provider,
@@ -150,7 +150,7 @@ GROUP BY DATE(timestamp), provider
 ORDER BY date DESC;
 
 -- Weekly trends
-CREATE VIEW IF NOT EXISTS weekly_trends AS
+CREATE OR REPLACE VIEW weekly_trends AS
 SELECT
   DATE_TRUNC('week', timestamp)::DATE AS week,
   provider,
