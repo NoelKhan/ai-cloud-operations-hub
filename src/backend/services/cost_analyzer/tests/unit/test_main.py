@@ -1,9 +1,9 @@
 """Unit tests for Cost Analyzer Service"""
 
+import asyncio
+
 import pytest
-from unittest.mock import patch, MagicMock
-from datetime import datetime, timedelta
-from main import app, fetch_aws_costs, detect_anomalies, call_openai_api
+from main import app, fetch_aws_costs
 
 from fastapi.testclient import TestClient
 
@@ -56,7 +56,7 @@ class TestCostAnalysis:
 
     def test_fetch_aws_costs_returns_mock_data(self):
         """AWS cost fetcher should return valid structure"""
-        result = fetch_aws_costs("2026-11-01", "2026-11-29")
+        result = asyncio.run(fetch_aws_costs("2026-11-01", "2026-11-29"))
         assert "total" in result
         assert "breakdown" in result
         assert isinstance(result["breakdown"], list)
@@ -123,12 +123,10 @@ class TestIntegration:
     def test_full_cost_analysis_flow(self):
         """Test complete flow from fetch to analysis"""
         # Week 3-4: Would test with real PostgreSQL
-        pass
 
     def test_database_connection(self):
         """Verify database is accessible"""
         # Week 3-4: Connect to PostgreSQL
-        pass
 
 
 if __name__ == "__main__":

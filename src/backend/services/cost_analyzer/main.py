@@ -1,9 +1,9 @@
 """Cost Analysis Service - Main entry point"""
+
 import os
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Optional, Dict, List
-import asyncio
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -33,13 +33,15 @@ OPENAI_API_URL = "https://api.openai.com/v1/chat/completions"
 
 class CostDataRequest(BaseModel):
     """Request to fetch cost data"""
+
     start_date: str  # ISO 8601
-    end_date: str    # ISO 8601
+    end_date: str  # ISO 8601
     provider: str = "aws"  # aws, gcp, azure
 
 
 class CostDataResponse(BaseModel):
     """Cost data response"""
+
     total_cost: float
     currency: str
     provider: str
@@ -47,8 +49,15 @@ class CostDataResponse(BaseModel):
     errors: Optional[List[str]] = None
 
 
+class ExplainRequest(BaseModel):
+    """Natural-language question about costs"""
+
+    query: str
+
+
 class AnomalyRequest(BaseModel):
     """Request to detect anomalies"""
+
     historical_days: int = 30
     threshold: float = 0.75  # anomaly score threshold
 
@@ -56,11 +65,7 @@ class AnomalyRequest(BaseModel):
 @app.get("/health")
 async def health_check():
     """Service health check"""
-    return {
-        "status": "healthy",
-        "service": "cost-analyzer",
-        "timestamp": datetime.utcnow().isoformat()
-    }
+    return {"status": "healthy", "service": "cost-analyzer", "timestamp": datetime.utcnow().isoformat()}
 
 
 @app.post("/analyze/costs", response_model=CostDataResponse)
@@ -90,7 +95,7 @@ async def analyze_costs(request: CostDataRequest) -> CostDataResponse:
             total_cost=costs.get("total", 0.0),
             currency="USD",
             provider=request.provider,
-            breakdown=costs.get("breakdown", [])
+            breakdown=costs.get("breakdown", []),
         )
 
     except Exception as e:
@@ -118,8 +123,8 @@ async def fetch_aws_costs(start_date: str, end_date: str) -> Dict:
             {"service": "RDS", "cost": 300.00, "trend": "flat"},
             {"service": "S3", "cost": 100.00, "trend": "down"},
             {"service": "Lambda", "cost": 50.00, "trend": "up"},
-            {"service": "Other", "cost": 284.56, "trend": "flat"}
-        ]
+            {"service": "Other", "cost": 284.56, "trend": "flat"},
+        ],
     }
 
 
@@ -151,11 +156,7 @@ async def detect_anomalies(request: AnomalyRequest) -> Dict:
     logger.info(f"Detecting anomalies (historical_days={request.historical_days})")
 
     # TODO: Implement ML anomaly detection
-    return {
-        "anomalies": [],
-        "score": 0.0,
-        "analysis": "No anomalies detected"
-    }
+    return {"anomalies": [], "score": 0.0, "analysis": "No anomalies detected"}
 
 
 @app.post("/analyze/optimize")
@@ -172,10 +173,7 @@ async def get_optimization_recommendations() -> Dict:
     logger.info("Generating optimization recommendations")
 
     # TODO: Implement LLM-based recommendations
-    return {
-        "recommendations": [],
-        "total_potential_savings": 0.0
-    }
+    return {"recommendations": [], "total_potential_savings": 0.0}
 
 
 async def call_openai_api(prompt: str, model: str = "gpt-4o") -> str:
@@ -188,17 +186,9 @@ async def call_openai_api(prompt: str, model: str = "gpt-4o") -> str:
         logger.warning("OpenAI API key not configured")
         return "API analysis unavailable"
 
-    headers = {
-        "Authorization": f"Bearer {OPENAI_API_KEY}",
-        "Content-Type": "application/json"
-    }
+    headers = {"Authorization": f"Bearer {OPENAI_API_KEY}", "Content-Type": "application/json"}
 
-    payload = {
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0.7,
-        "max_tokens": 500
-    }
+    payload = {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.7, "max_tokens": 500}
 
     try:
         async with httpx.AsyncClient() as client:
@@ -211,12 +201,13 @@ async def call_openai_api(prompt: str, model: str = "gpt-4o") -> str:
 
 
 @app.post("/analyze/explain")
-async def explain_costs(query: str) -> Dict:
+async def explain_costs(request: ExplainRequest) -> Dict:
     """
     Use LLM to explain cost anomalies in natural language
 
     Week 5-6: Integrate OpenAI for cost analysis
     """
+    query = request.query
     logger.info(f"Explaining costs: {query}")
 
     prompt = f"""
@@ -234,13 +225,10 @@ async def explain_costs(query: str) -> Dict:
 
     analysis = await call_openai_api(prompt)
 
-    return {
-        "query": query,
-        "analysis": analysis,
-        "confidence": 0.85  # TODO: Calculate based on data quality
-    }
+    return {"query": query, "analysis": analysis, "confidence": 0.85}  # TODO: Calculate based on data quality
 
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000)

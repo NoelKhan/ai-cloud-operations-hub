@@ -1,0 +1,35 @@
+# Libraries planned for later roadmap weeks (GCP/Azure billing, storage, ML, LLM).
+# Nothing imports them yet, so they're kept out of requirements.txt and the
+# Docker image. Several original pins didn't exist or had no Python 3.12 wheels
+# (google-cloud-billing 1.15.1, azure-mgmt-costmanagement 5.1.0, lancedb 0.3.0);
+# pick current versions when moving one into requirements.txt.
+
+# Google Cloud (weeks 5-6)
+google-cloud-billing
+google-cloud-compute
+
+# Azure (weeks 5-6)
+azure-mgmt-costmanagement
+azure-identity
+
+# Database
+psycopg2-binary
+sqlalchemy
+alembic
+
+# Caching & task queue
+redis
+rq
+
+# Machine learning (weeks 5-6)
+scikit-learn
+pandas
+numpy
+
+# LLM & AI (weeks 5-6)
+openai
+langchain
+lancedb
+
+# Async HTTP
+aiohttp

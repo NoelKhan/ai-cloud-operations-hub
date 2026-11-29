@@ -52,7 +52,7 @@ setup:
 	cd src/backend/api && npm install
 	cd src/frontend && npm install
 	@echo "  → Python dependencies"
-	pip install -r src/backend/services/cost_analyzer/requirements.txt
+	pip install -r src/backend/services/cost_analyzer/requirements-dev.txt
 	@echo "✅ Setup complete!"
 	@echo ""
 	@echo "Next steps:"
@@ -83,7 +83,7 @@ test: test-unit test-integration
 test-unit:
 	@echo "🧪 Running unit tests..."
 	cd src/backend/api && npm run test:unit
-	cd src/frontend && npm run test:unit
+	cd src/frontend && CI=true npm test
 	pytest src/backend/services/cost_analyzer/tests/unit/ -v
 
 test-integration:
