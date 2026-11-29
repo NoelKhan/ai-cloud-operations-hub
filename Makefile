@@ -14,8 +14,7 @@ help:
 	@echo ""
 	@echo "Testing & Quality:"
 	@echo "  make test               - Run all tests"
-	@echo "  make test-unit          - Run unit tests only"
-	@echo "  make test-integration   - Run integration tests"
+	@echo "  make test-watch         - Re-run API tests on change"
 	@echo "  make lint               - Run linters (TypeScript, Python)"
 	@echo "  make format             - Auto-format code"
 	@echo ""
@@ -77,19 +76,14 @@ dev-restart:
 
 ## Testing
 
-test: test-unit test-integration
+test: test-unit
 	@echo "✅ All tests passed"
 
 test-unit:
 	@echo "🧪 Running unit tests..."
-	cd src/backend/api && npm run test:unit
+	cd src/backend/api && npm test
 	cd src/frontend && CI=true npm test
 	pytest src/backend/services/cost_analyzer/tests/unit/ -v
-
-test-integration:
-	@echo "🔗 Running integration tests..."
-	pytest src/backend/services/cost_analyzer/tests/integration/ -v
-	cd src/backend/api && npm run test:integration
 
 test-watch:
 	@echo "👀 Running tests in watch mode..."
@@ -221,7 +215,7 @@ update-deps:
 	pip install --upgrade -r src/backend/services/cost_analyzer/requirements.txt
 
 ##.PHONY targets
-.PHONY: help setup dev dev-stop dev-logs dev-restart test test-unit test-integration \
+.PHONY: help setup dev dev-stop dev-logs dev-restart test test-unit \
         test-watch lint format cost-service api-server frontend docker-build docker-push \
         db-migrate db-seed db-reset deploy-staging deploy-prod deploy-status health-check \
         logs-api logs-cost logs-db validate clean version update-deps

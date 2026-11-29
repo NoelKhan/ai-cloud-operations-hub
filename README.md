@@ -2,6 +2,19 @@
 
 > A living, fullstack platform demonstrating AI-integrated cloud engineering at scale. This project evolves quarterly with new features, integrations, and operational insights.
 
+## Where it stands
+
+This is the foundation stage of the roadmap below.
+
+| Part                    | State                                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Express API             | Health checks and cost, recommendation, analysis and anomaly routes that forward to the analyzer                       |
+| Cost analyzer (FastAPI) | Returns **sample** AWS cost data; anomaly detection and recommendations are stubs; LLM explanations need an OpenAI key |
+| Dashboard (React)       | Cost view fed by the API                                                                                               |
+| Local stack             | Docker Compose with PostgreSQL and Redis; Prometheus and Grafana with `--profile monitoring`                           |
+
+Terraform, Kubernetes, GraphQL, real cloud billing APIs and the ML features are not built yet.
+
 ## 🎯 Vision
 
 Build **production-grade cloud operations tools** that showcase:
@@ -88,45 +101,25 @@ Build **production-grade cloud operations tools** that showcase:
 ```
 ai-cloud-operations-hub/
 ├── src/
-│   ├── frontend/              # React dashboard
-│   │   ├── pages/
-│   │   ├── components/
-│   │   └── hooks/
-│   ├── backend/
-│   │   ├── api/              # Node.js Express server
-│   │   ├── services/         # Python microservices
-│   │   │   ├── cost_analyzer/
-│   │   │   ├── incident_handler/
-│   │   │   └── automation/
-│   │   └── jobs/             # Scheduled tasks
-│   └── libs/                 # Shared utilities
+│   ├── frontend/                  # React dashboard
+│   └── backend/
+│       ├── api/                   # Node.js Express API
+│       └── services/
+│           └── cost_analyzer/     # Python FastAPI service and its tests
 ├── infra/
-│   ├── terraform/           # Multi-cloud IaC
-│   │   ├── aws/
-│   │   ├── gcp/
-│   │   └── azure/
-│   ├── kubernetes/          # K8s manifests
-│   ├── docker/              # Dockerfile for each service
-│   └── helm/                # Helm charts
-├── docs/
-│   ├── architecture.md       # System design
-│   ├── deployment.md         # How to deploy
-│   ├── ai-workflows.md       # AI integration guide
-│   └── operations.md         # SRE playbooks
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   └── e2e/
-├── .github/workflows/        # CI/CD pipelines
-├── Makefile                  # Automation
-└── docker-compose.yml        # Local dev setup
+│   ├── database/                  # PostgreSQL schema
+│   └── monitoring/                # Prometheus and Grafana config
+├── docs/                          # Architecture, roadmap, ADR guide
+├── .github/workflows/             # CI
+├── Makefile                       # Automation
+└── docker-compose.yml             # Local dev setup
 ```
 
 ## 🎓 Learning Outcomes (Why This Project)
 
-By the end of Q4, you'll understand:
+What the finished roadmap is meant to exercise:
 
-| Area                    | Skill                                           | Evidence in This Project                          |
+| Area                    | Skill                                           | Planned in This Project                           |
 | ----------------------- | ----------------------------------------------- | ------------------------------------------------- |
 | **Cloud Engineering**   | Multi-cloud architectures                       | AWS/GCP/Azure cost APIs, Terraform multi-provider |
 | **AI/ML in Production** | LLM workflows, embeddings, fine-tuning          | Cost models, incident correlation, ticket routing |
@@ -155,8 +148,8 @@ make setup
 # Start local dev environment
 make dev
 
-# Run initial cost analyzer
-make analyze-costs
+# In another terminal, check the services answer
+make health-check
 ```
 
 ### Learning Path
@@ -166,67 +159,11 @@ make analyze-costs
 3. **Week 5-6**: Add ML anomaly detection → test with real data
 4. **Week 7-8**: Deploy to Kubernetes → setup monitoring
 
-## 📈 Progress Tracking
-
-Each quarter has a tracking file:
-
-- `docs/Q1_PROGRESS.md` - Cost Intelligence sprint
-- `docs/Q2_PROGRESS.md` - Operational Automation sprint
-- etc.
-
-Track:
-
-- Features completed
-- Architecture decisions made
-- Challenges overcome
-- Skills demonstrated
-
-## 🔄 This Project Never Ends
-
-Unlike one-time learning projects, this is a **living system** that:
-
-- Gets new features every quarter
-- Reflects current best practices as they emerge
-- Demonstrates continuous skill growth
-- Becomes your most impressive portfolio piece
-
-Each feature adds real value to cloud operations while teaching you the adjacent skills you need.
-
-## 📚 Integration with Self-Made Monorepo
-
-**Builds on existing mastery modules:**
-
-- `multicloud-senior-expert-mastery` → multi-cloud patterns
-- `llm-genai-development` → AI workflow patterns
-- `monitoring-observability-sre-mastery` → SRE best practices
-- `container-web-mastery` → deployment architecture
-
-**Contributes to:**
-
-- Senior engineering portfolio
-- Fullstack expertise
-- Production AI system experience
-- Job security through differentiated skills
-
 ## 📖 Documentation
 
 - **[Architecture Guide](./docs/architecture.md)** - System design decisions
 - **[3-Month Roadmap](./docs/3MONTH_ROADMAP.md)** - Detailed learning plan
-- **Deployment Guide** - How to deploy
-- **AI Integration Guide** - Using LLMs in production
 
-## 🤝 Contributing to Yourself
+## License
 
-This is your project — evolve it as your career does. Future features might include:
-
-- FinOps automation (RI recommendations, spot instance optimization)
-- Chaos engineering integration (automated resilience testing)
-- GraphQL federation (combine with other internal services)
-- Multi-tenant platform (sell as SaaS?)
-- Edge deployment (run cost analysis at region level)
-
----
-
-**Start date:** Q1 2026  
-**Status:** Foundation phase  
-**Next milestone:** Q1 cost analyzer launch
+[MIT](LICENSE)

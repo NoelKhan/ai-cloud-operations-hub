@@ -1,4 +1,4 @@
-version: "3.9"
+version: '3.9'
 
 services:
   # PostgreSQL Database
@@ -10,12 +10,12 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
       POSTGRES_DB: ${DB_NAME:-cloud_ops}
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./infra/database/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-postgres}']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -27,9 +27,9 @@ services:
     image: redis:7-alpine
     container_name: cloud-ops-redis
     ports:
-      - "6379:6379"
+      - '6379:6379'
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -54,7 +54,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       REDIS_URL: redis://redis:6379
     ports:
-      - "8000:8000"
+      - '8000:8000'
     depends_on:
       postgres:
         condition: service_healthy
@@ -71,6 +71,7 @@ services:
     build:
       context: ./src/backend/api
       dockerfile: Dockerfile
+      target: builder # has ts-node-dev for `npm run dev`
     container_name: cloud-ops-api
     environment:
       NODE_ENV: ${NODE_ENV:-development}
@@ -80,7 +81,7 @@ services:
       REDIS_URL: redis://redis:6379
       OPENAI_API_KEY: ${OPENAI_API_KEY}
     ports:
-      - "4000:4000"
+      - '4000:4000'
     depends_on:
       - postgres
       - redis
@@ -100,9 +101,10 @@ services:
     container_name: cloud-ops-frontend
     environment:
       REACT_APP_API_URL: http://localhost:4000
+      API_PROXY_TARGET: http://api:4000 # used by src/setupProxy.js
       NODE_ENV: development
     ports:
-      - "3000:3000"
+      - '3000:3000'
     depends_on:
       - api
     volumes:
@@ -116,13 +118,13 @@ services:
     image: prom/prometheus:latest
     container_name: cloud-ops-prometheus
     ports:
-      - "9090:9090"
+      - '9090:9090'
     volumes:
       - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus_data:/prometheus
     command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.path=/prometheus"
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
     networks:
       - cloud-ops
     profiles:
@@ -133,7 +135,7 @@ services:
     image: grafana/grafana:latest
     container_name: cloud-ops-grafana
     ports:
-      - "3001:3000"
+      - '3001:3000'
     environment:
       GF_SECURITY_ADMIN_PASSWORD: admin
       GF_USERS_ALLOW_SIGN_UP: false
