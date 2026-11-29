@@ -50,3 +50,6 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # A new Python minor can break pinned packages: upgrade it with the code.
+      - dependency-name: 'python'
+        update-types: ['version-update:semver-minor']
