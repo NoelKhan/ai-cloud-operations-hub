@@ -36,8 +36,6 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
-      # pytest-asyncio 0.22+ needs pytest 8, a major upgrade done by hand.
-      - dependency-name: 'pytest-asyncio'
   - package-ecosystem: 'docker'
     directories:
       - '/src/backend/api'
