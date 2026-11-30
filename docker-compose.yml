@@ -100,8 +100,7 @@ services:
       dockerfile: Dockerfile.dev
     container_name: cloud-ops-frontend
     environment:
-      REACT_APP_API_URL: http://localhost:4000
-      API_PROXY_TARGET: http://api:4000 # used by src/setupProxy.js
+      API_PROXY_TARGET: http://api:4000 # the dev server's /api proxy (vite.config.ts)
       NODE_ENV: development
     ports:
       - '3000:3000'

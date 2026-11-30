@@ -33,33 +33,38 @@ export const CostDashboard: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchCostData();
-  }, []);
+    // Load the last 30 days once; drop the answer if the page unmounts first.
+    let ignore = false;
+    const load = async () => {
+      try {
+        const today = new Date();
+        const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-  const fetchCostData = async () => {
-    try {
-      setLoading(true);
-      const today = new Date();
-      const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+        const startDate = thirtyDaysAgo.toISOString().split('T')[0];
+        const endDate = today.toISOString().split('T')[0];
 
-      const startDate = thirtyDaysAgo.toISOString().split('T')[0];
-      const endDate = today.toISOString().split('T')[0];
+        const response = await fetch(`/api/v1/costs?start_date=${startDate}&end_date=${endDate}&provider=aws`);
 
-      const response = await fetch(`/api/v1/costs?start_date=${startDate}&end_date=${endDate}&provider=aws`);
+        if (!response.ok) {
+          throw new Error('Failed to fetch cost data');
+        }
 
-      if (!response.ok) {
-        throw new Error('Failed to fetch cost data');
+        const data = await response.json();
+        if (!ignore) {
+          setCosts(data);
+          setError(null);
+        }
+      } catch (err) {
+        if (!ignore) setError(err instanceof Error ? err.message : 'Unknown error');
+      } finally {
+        if (!ignore) setLoading(false);
       }
-
-      const data = await response.json();
-      setCosts(data);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+    void load();
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   if (loading) {
     return (
