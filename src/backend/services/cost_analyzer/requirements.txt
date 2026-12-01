@@ -4,13 +4,13 @@
 
 # Core framework
 fastapi==0.165.0
-uvicorn[standard]==0.54.0
+uvicorn[standard]==0.55.0
 pydantic==2.14.4
 pydantic-settings==2.16.3
 
 # AWS integration
-boto3==1.44.12
-botocore==1.44.12
+boto3==1.44.13
+botocore==1.44.13
 
 # HTTP (also needed by fastapi.testclient)
 httpx==0.29.0
