@@ -1,0 +1,2 @@
+# Standard library only. Real embeddings or an LLM are injected (see rag.py), e.g.:
+#   openai>=1.0     for OpenAI embeddings and chat completions

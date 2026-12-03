@@ -50,7 +50,7 @@ Build **production-grade cloud operations tools** that showcase:
 ### Q4: Enterprise Scale & Helpdesk Integration
 
 - **NLP Ticket Router** - Auto-categorize support tickets using LLMs
-- **Knowledge Base Search** - RAG-based runbook suggestions
+- **Knowledge Base Search** - RAG-based runbook suggestions (a first pipeline is in [`src/backend/services/runbook_rag`](src/backend/services/runbook_rag/); notes in [docs/llm/RAG.md](docs/llm/RAG.md))
 - **Cost Chargeback** - AI-powered resource attribution to teams
 - **Multi-tenancy** - Full RBAC and tenant isolation
 
