@@ -8,6 +8,7 @@ they are versioned, reviewed and testable like everything else.
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from typing import Iterable, Sequence
 
@@ -40,17 +41,29 @@ def step_by_step(question: str) -> str:
     )
 
 
+_ANSWER_LINE = re.compile(r"^[\s*_#>-]*answer[\s*_]*:[\s*_]*(.*?)[\s*_]*$", re.I)
+
+
 def final_answer(reply: str) -> str | None:
-    """The text after the last 'Answer:' line of a step-by-step reply."""
-    lines = [line for line in reply.splitlines() if line.strip().lower().startswith("answer:")]
-    return lines[-1].split(":", 1)[1].strip() if lines else None
+    """The text after the last 'Answer:' line of a step-by-step reply. Markdown around the
+    label ("**Answer:** 42", "- Answer: 42") is ignored."""
+    found = [m.group(1) for m in map(_ANSWER_LINE.match, reply.splitlines()) if m]
+    return found[-1] if found else None
 
 
 def majority(answers: Iterable[str | None]) -> str | None:
     """Self-consistency: ask the same step-by-step prompt several times (temperature > 0)
-    and keep the most common final answer. Ties go to the answer seen first."""
-    counts = Counter(a for a in answers if a)
-    return counts.most_common(1)[0][0] if counts else None
+    and keep the most common final answer. Answers are compared ignoring case, spaces and
+    trailing punctuation ("42." and "42" agree); the first spelling seen is returned.
+    Ties go to the answer seen first."""
+    first: dict[str, str] = {}
+    counts: Counter[str] = Counter()
+    for a in answers:
+        key = " ".join(a.casefold().rstrip(".!?;:,").split()) if a else ""
+        if key:
+            first.setdefault(key, a.strip())
+            counts[key] += 1
+    return first[counts.most_common(1)[0][0]] if counts else None
 
 
 def json_output(task: str, schema: dict[str, str]) -> str:

@@ -59,3 +59,26 @@ def test_judge_parses_a_strict_reply_and_sends_the_inputs():
 def test_judge_rejects_replies_that_would_skew_scores(reply):
     with pytest.raises(ValueError):
         judge(lambda p: reply, "relevance", question="q", answer="a")
+
+
+def test_precision_divides_by_k_and_accepts_any_iterable():
+    assert precision_at_k(["a"], iter(["a", "b"]), 4) == 0.25
+    assert precision_at_k(["a", "b", "c"], (r for r in ["a", "c"]), 3) == pytest.approx(2 / 3)
+    with pytest.raises(ValueError):
+        precision_at_k(["a"], ["a"], 0)
+
+
+def test_mrr_is_cut_at_k_and_unlabelled_cases_are_rejected():
+    report = evaluate_retrieval(lambda q: ["x.md", "y.md", "a.md"], [Case("q", ["a.md"])], k=2)
+    assert report.mrr == 0.0 and "MRR@2 0.00" in str(report)
+    with pytest.raises(ValueError, match="relevant"):
+        evaluate_retrieval(lambda q: ["a.md"], [Case("q", [])])
+
+
+def test_normalize_strips_unicode_punctuation():
+    assert normalize("“Roll back” — the release…") == "roll back release"
+
+
+def test_judge_takes_the_last_json_object_despite_braces_in_prose():
+    reply = 'The answer uses {placeholders}. Draft: {"score": 2}. Final: {"score": 5, "reason": "ok"}'
+    assert judge(lambda p: reply, "relevance", question="q", answer="a").score == 5

@@ -34,8 +34,9 @@ Embedder = Callable[[Sequence[str]], list[list[float]]]
 LLM = Callable[[str], str]
 
 _TOKEN = re.compile(r"\w[\w\-\.]*")
-# Scripts written without spaces between words (Chinese, Japanese, Korean): a "word"
-# token is a whole phrase, so those tokens are indexed as overlapping character pairs.
+# Chinese and Japanese are written without spaces, so a "word" token is a whole phrase;
+# Korean has spaces but glues particles onto words. Those tokens are indexed as
+# overlapping character pairs, so a query matches part of a phrase or word.
 _UNSPACED = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]")
 _STOP = frozenset(
     "a an and are as at be by for from has have how i in is it of on or that the this to "

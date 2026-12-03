@@ -34,6 +34,9 @@ def test_step_by_step_and_self_consistency():
     assert final_answer("think\nAnswer: 3\nmore\nanswer: 4") == "4"
     assert final_answer("no marker") is None
     assert majority(["4", None, "3", "4"]) == "4" and majority([None]) is None
+    assert final_answer("reasoning\n**Answer:** yes") == "yes"
+    assert final_answer("- Answer: -5") == "-5"
+    assert majority(["42.", "41", "42", " 41 "]) == "42."  # "42." and "42" are one answer
 
 
 def test_json_output_shows_the_shape():

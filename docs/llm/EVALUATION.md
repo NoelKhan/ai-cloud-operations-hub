@@ -9,7 +9,7 @@ which has tests. The RAG-specific background is in [RAG.md](RAG.md#evaluation).
 
 | Layer               | Question                                     | Metric                            | Needs a model?            |
 | ------------------- | -------------------------------------------- | --------------------------------- | ------------------------- |
-| Retrieval           | Did we fetch the right runbook?              | hit@k, MRR, recall@k              | No                        |
+| Retrieval           | Did we fetch the right runbook?              | hit@k, MRR@k, recall@k            | No                        |
 | Answer vs reference | Does it say what the expert said?            | exact match, contains, token F1   | No                        |
 | Faithfulness        | Is every claim backed by the retrieved text? | LLM judge, 1-5                    | Yes                       |
 | Relevance           | Does it answer the question asked?           | LLM judge, 1-5                    | Yes                       |
@@ -46,7 +46,7 @@ cases = [
     Case("NAT gateway charges jumped", ["cost-spike.md"]),
 ]
 report = evaluate_retrieval(lambda q: [h.chunk.source for h in index.search(q, k=4)], cases, k=1)
-print(report)  # hit@1 1.00  MRR 1.00  recall@1 1.00
+print(report)  # hit@1 1.00  MRR@1 1.00  recall@1 1.00
 assert report.hit_rate >= 0.9, report.misses
 ```
 

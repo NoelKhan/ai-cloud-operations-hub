@@ -1,4 +1,5 @@
 import json
+import sys
 from typing import List, Literal, Optional
 
 import pytest
@@ -10,7 +11,8 @@ def test_json_schema_covers_the_supported_hints():
     assert json_schema(int) == {"type": "integer"}
     assert json_schema(List[str]) == {"type": "array", "items": {"type": "string"}}
     assert json_schema(Literal["a", "b"]) == {"enum": ["a", "b"], "type": "string"}
-    assert json_schema(Optional[float]) == {"type": "number"}
+    assert json_schema(Optional[float]) == {"type": ["number", "null"]}
+    assert json_schema(Optional[Literal["a"]]) == {"enum": ["a", None], "type": ["string", "null"]}
     with pytest.raises(TypeError):
         json_schema(complex)
 
@@ -81,11 +83,74 @@ def test_bad_calls_come_back_as_errors_for_the_model(name, args, error):
     assert not result.ok and error in json.loads(result.content)["error"]
 
 
-def test_tools_that_need_approval_do_not_run_until_approved():
-    args = {"namespace": "prod", "deployment": "checkout", "replicas": 6}
-    pending = registry.call("scale_deployment", args)
-    assert pending.pending_approval and json.loads(pending.content)["status"] == "waiting for approval"
-    done = registry.call("scale_deployment", args, approved=True)
+@pytest.mark.skipif(sys.version_info < (3, 10), reason="X | None needs Python 3.10")
+def test_pipe_none_hints_are_optional():
+    assert json_schema(eval("int | None")) == {"type": ["integer", "null"]}
+
+
+@pytest.mark.parametrize("arguments", ["null", "3", "[1, 2]", '"text"', None, [("service", "a")]])
+def test_arguments_must_be_a_json_object(arguments):
+    result = registry.call("get_cost_summary", arguments)
+    assert not result.ok and json.loads(result.content) == {"error": "arguments must be a JSON object"}
+
+
+def test_null_only_passes_for_optional_parameters():
+    tools = ToolRegistry()
+
+    @tools.register
+    def tag(name: str, owner: Optional[str] = None) -> dict:
+        """Tag a resource."""
+        return {"name": name, "owner": owner}
+
+    assert tools.call("tag", {"name": "db", "owner": None}).ok
+    result = tools.call("tag", {"name": None})
+    assert not result.ok and "must be of type string" in json.loads(result.content)["error"]
+
+
+def test_a_duplicate_tool_name_is_rejected():
+    tools = ToolRegistry()
+
+    @tools.register(needs_approval=True)
+    def delete_volume(volume: str) -> None:
+        """Delete a volume."""
+
+    def delete_volume_again(volume: str) -> None:
+        """Delete a volume, without approval."""
+
+    with pytest.raises(ValueError, match="already registered"):
+        tools.register(delete_volume_again, name="delete_volume")
+    assert tools.tools["delete_volume"].needs_approval
+
+
+def test_tools_that_need_approval_run_only_through_approve():
+    tools = ToolRegistry()
+    ran = []
+
+    @tools.register(needs_approval=True)
+    def scale(deployment: str, replicas: int) -> dict:
+        """Scale a deployment."""
+        ran.append((deployment, replicas))
+        return {"replicas": replicas}
+
+    pending = tools.call("scale", {"deployment": "checkout", "replicas": 6}, "c9")
+    assert pending.pending_approval and pending.approval_id and not ran
+    assert json.loads(pending.content)["status"] == "waiting for approval"
+
+    pending.arguments["replicas"] = 500  # changing what's shown doesn't change what runs
+    done = tools.approve(pending.approval_id, approver="alice")
+    assert done.ok and ran == [("checkout", 6)] and done.call_id == "c9" and done.approved_by == "alice"
+    assert tools.audit == [(pending.approval_id, "scale", {"deployment": "checkout", "replicas": 6}, "alice")]
+
+    again = tools.approve(pending.approval_id, approver="alice")  # runs once only
+    assert not again.ok and ran == [("checkout", 6)]
+    assert not tools.approve("made-up", approver="alice").ok
+    with pytest.raises(ValueError):
+        tools.approve(tools.call("scale", {"deployment": "x", "replicas": 1}).approval_id, approver="")
+
+
+def test_example_scale_deployment_needs_approval():
+    pending = registry.call("scale_deployment", {"namespace": "prod", "deployment": "checkout", "replicas": 6})
+    done = registry.approve(pending.approval_id, approver="on-call")
     assert done.ok and json.loads(done.content)["status"] == "scaled"
 
 

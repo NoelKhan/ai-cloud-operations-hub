@@ -72,6 +72,7 @@ messages = [
     {"role": "user", "content": "What did checkout-api cost over the last 3 days?"},
 ]
 
+waiting = []  # calls that need a person's approval
 for _ in range(5):  # cap the rounds so a confused model can't loop forever
     reply = client.chat.completions.create(
         model="gpt-4o-mini", messages=messages, tools=registry.definitions()
@@ -83,7 +84,8 @@ for _ in range(5):  # cap the rounds so a confused model can't loop forever
     for call in reply.tool_calls:
         result = registry.call(call.function.name, call.function.arguments, call.id)
         if result.pending_approval:
-            print("Needs approval:", result.name, json.dumps(result.arguments))
+            waiting.append(result)
+            print("Needs approval:", result.name, json.dumps(result.arguments), result.approval_id)
         messages.append(result.message())
 ```
 
@@ -91,9 +93,12 @@ Points that matter:
 
 - **Several calls at once.** Models may return several tool calls in one turn (parallel
   calls). Answer every `tool_call_id` before calling the model again.
-- **Errors go back to the model.** Unknown tools, bad JSON, missing or extra arguments,
-  wrong types and exceptions all become an `{"error": ...}` result, never a crash. The
-  model usually corrects itself on the next turn.
+- **Errors go back to the model.** Unknown tools, bad JSON, arguments that aren't a JSON
+  object, missing or extra arguments, wrong types and exceptions all become an
+  `{"error": ...}` result, never a crash. The model usually corrects itself on the next turn.
+- **Type checks are shallow.** Each argument's top-level JSON type is checked (`null`
+  only for `Optional` parameters), not the items of a list or object. Tools validate
+  their own ranges and contents.
 - **Cap the rounds.** Five rounds is plenty for operations questions.
 
 Other providers use the same idea with different field names. Anthropic's Messages API,
@@ -112,15 +117,31 @@ from tools import registry
 pending = registry.call("scale_deployment", {"namespace": "prod", "deployment": "checkout", "replicas": 6})
 assert pending.pending_approval  # nothing ran; show pending.arguments to the on-call engineer
 
-done = registry.call("scale_deployment", pending.arguments, approved=True)  # after they confirm
-print(done.content)
+done = registry.approve(pending.approval_id, approver="alice")  # after they confirm
+print(done.content, done.approved_by)
+```
+
+`approve` runs exactly the arguments that were validated and shown, once. The approval
+is bound to the `approval_id`, not to a flag a caller could pass with different arguments.
+A second `approve` with the same id returns an error, and `registry.audit` records each
+approved call with its approver.
+
+The model already got a "waiting for approval" result for that `tool_call_id`, so tell
+it the outcome in a new message and let it carry on (continuing the loop above):
+
+```python
+for result in waiting:
+    done = registry.approve(result.approval_id, approver="alice")  # or skip it if rejected
+    messages.append({"role": "user", "content": f"The on-call engineer approved {done.name}. Result: {done.content}"})
+reply = client.chat.completions.create(model="gpt-4o-mini", messages=messages, tools=registry.definitions())
+print(reply.choices[0].message.content)
 ```
 
 Rules for the hub:
 
 - Never put shell, Python `exec` or arbitrary file-write tools in front of a model.
 - Validate ranges in the tool itself (`scale_deployment` rejects more than 50 replicas).
-- Log every call with its arguments and who approved it.
+- Log every call with its arguments and who approved it (`registry.audit` holds the approvals).
 
 ## Structured output
 
