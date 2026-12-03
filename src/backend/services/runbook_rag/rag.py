@@ -11,8 +11,9 @@ that need a provider are injected instead of imported:
   sentence-transformers, ...). The default ``HashingEmbedder`` is a bag-of-words
   stand-in that needs no model.
 - ``LLM``: any callable taking a prompt and returning text. Without one, ``answer``
-  returns the retrieved passages (extractive mode), which is also the safe fallback
-  when the provider is down.
+  returns the retrieved passages (extractive mode); it does the same, noting the error,
+  when the LLM call raises, so a provider outage still leaves the on-call engineer
+  with the relevant runbook steps.
 
 Retrieval is hybrid: BM25 keyword ranking plus embedding cosine similarity, merged with
 reciprocal rank fusion, so exact terms (error codes, service names) and paraphrases
@@ -32,7 +33,10 @@ from typing import Callable, Iterable, Sequence
 Embedder = Callable[[Sequence[str]], list[list[float]]]
 LLM = Callable[[str], str]
 
-_TOKEN = re.compile(r"[a-z0-9][a-z0-9_\-\.]*")
+_TOKEN = re.compile(r"\w[\w\-\.]*")
+# Scripts written without spaces between words (Chinese, Japanese, Korean): a "word"
+# token is a whole phrase, so those tokens are indexed as overlapping character pairs.
+_UNSPACED = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]")
 _STOP = frozenset(
     "a an and are as at be by for from has have how i in is it of on or that the this to "
     "was what when where which with why you your".split()
@@ -40,8 +44,18 @@ _STOP = frozenset(
 
 
 def tokenize(text: str) -> list[str]:
-    """Lower-case word tokens without common stop words; keeps ids like ``oom-killed``."""
-    return [t.rstrip(".") for t in _TOKEN.findall(text.lower()) if t not in _STOP]
+    """Case-folded word tokens without common English stop words; keeps ids like
+    ``oom-killed`` and ``v1.2``, and any script's letters (CJK as character pairs)."""
+    out: list[str] = []
+    for token in _TOKEN.findall(text.casefold()):
+        token = token.rstrip(".-")
+        if not token or token in _STOP:
+            continue
+        if _UNSPACED.search(token):
+            out.extend(token[i : i + 2] for i in range(max(1, len(token) - 1)))
+        else:
+            out.append(token)
+    return out
 
 
 @dataclass(frozen=True)
@@ -75,8 +89,10 @@ def split_text(text: str, chunk_size: int = 800, overlap: int = 120) -> list[str
         sep, rest = seps[0], seps[1:]
         out: list[tuple[str, str]] = []
         for part in block.split(sep):
+            # Keep leading spaces: they are a nested list item's indentation.
+            part = part.strip("\n").rstrip()
             if part.strip():
-                out.extend(pieces(part.strip(), rest, sep if out else lead))
+                out.extend(pieces(part, rest, sep if out else lead))
         return out
 
     chunks: list[str] = []
@@ -100,10 +116,15 @@ def split_markdown(text: str) -> list[tuple[str, str]]:
 
     The path ("Pods OOMKilled > Fix") is prefixed to each chunk, so a section's steps
     still say which runbook and part they belong to once they are retrieved alone.
+    Lines inside ``` or ~~~ code fences are body text, so a ``# comment`` in a shell
+    snippet isn't taken for a heading. A document with headings but no body text
+    comes back as one section listing its headings, so its titles stay searchable.
     """
     sections: list[tuple[str, str]] = []
     path: list[str] = []
     body: list[str] = []
+    headings: list[str] = []
+    fence = ""
 
     def flush() -> None:
         if "".join(body).strip():
@@ -111,14 +132,22 @@ def split_markdown(text: str) -> list[tuple[str, str]]:
         body.clear()
 
     for line in text.splitlines():
-        m = re.match(r"(#{1,6})\s+(.*)", line)
+        marker = re.match(r"\s*(```|~~~)", line)
+        if marker and (not fence or marker.group(1) == fence):
+            fence = "" if fence else marker.group(1)
+            body.append(line)
+            continue
+        m = None if fence else re.match(r"(#{1,6})\s+(.*)", line)
         if m:
             flush()
             del path[len(m.group(1)) - 1 :]
             path.append(m.group(2).strip())
+            headings.append(m.group(2).strip())
         else:
             body.append(line)
     flush()
+    if not sections and headings:
+        sections.append(("", "\n".join(headings)))
     return sections
 
 
@@ -200,6 +229,8 @@ class Answer:
     text: str
     sources: list[str]
     hits: list[Hit] = field(default_factory=list)
+    #: Set when the LLM call failed and ``text`` holds the passages instead.
+    error: str | None = None
 
 
 PROMPT = """You are an SRE assistant. Answer the question using only the runbook excerpts below.
@@ -223,15 +254,27 @@ class RunbookIndex:
         self._bm25: BM25 | None = None
 
     def add(self, documents: dict[str, str]) -> int:
-        """Index ``{source: text}``; returns the number of chunks added."""
+        """Index ``{source: text}``; returns the number of chunks added.
+
+        Adding a source again replaces its earlier chunks. Chunks are numbered from 0
+        within each source, so ``Chunk.ref`` ("pod-oomkilled.md#2") is a stable citation.
+        """
+        keep = [i for i, c in enumerate(self.chunks) if c.source not in documents]
+        self.chunks = [self.chunks[i] for i in keep]
+        self.vectors = [self.vectors[i] for i in keep]
         new: list[Chunk] = []
         for source, body in documents.items():
             sections = split_markdown(body) if source.endswith(".md") else [("", body)]
+            parts: list[str] = []
             for heading, text in sections:
+                # The heading path may use at most half the chunk, so chunk_size is a hard limit.
+                limit = self.chunk_size // 2
+                if len(heading) + 1 > limit:
+                    heading = heading[: max(limit - 2, 0)] + "…"
                 prefix = f"{heading}\n" if heading else ""
-                size = max(self.chunk_size - len(prefix), self.overlap + 1)
-                for part in split_text(text, size, self.overlap):
-                    new.append(Chunk(prefix + part, source, len(new)))
+                size = self.chunk_size - len(prefix)
+                parts += [prefix + part for part in split_text(text, size, min(self.overlap, size - 1))]
+            new += [Chunk(text, source, i) for i, text in enumerate(parts)]
         self.chunks += new
         self.vectors += self.embed([c.text for c in new])
         self._bm25 = BM25([tokenize(c.text) for c in self.chunks])
@@ -248,6 +291,8 @@ class RunbookIndex:
         semantic = [cosine(qv, v) for v in self.vectors]
         by_keyword = [i for i in sorted(range(n), key=lambda i: -keyword[i]) if keyword[i] > 0]
         by_semantic = [i for i in sorted(range(n), key=lambda i: -semantic[i]) if semantic[i] > 0]
+        # Equal scores keep document order in each list, so ties get adjacent ranks
+        # rather than equal fused scores; fine for ranking, not for comparing scores.
         fused = reciprocal_rank_fusion([by_keyword, by_semantic])
         return [Hit(self.chunks[i], s) for i, s in fused[:k] if s > min_score]
 
@@ -258,15 +303,22 @@ def build_prompt(question: str, hits: Sequence[Hit]) -> str:
 
 
 def answer(index: RunbookIndex, question: str, llm: LLM | None = None, k: int = 4) -> Answer:
-    """Retrieve, then generate with ``llm``; without one, return the passages themselves."""
+    """Retrieve, then generate with ``llm``.
+
+    Without an LLM, or when the call raises (timeout, outage, rate limit), the answer is
+    the retrieved passages themselves; ``Answer.error`` says why in the second case.
+    """
     hits = index.search(question, k=k)
     sources = list(dict.fromkeys(h.chunk.source for h in hits))
     if not hits:
         return Answer("No runbook covers this yet.", [], [])
+    passages = "\n\n".join(f"[{n}] {h.chunk.text}" for n, h in enumerate(hits, 1))
     if llm is None:
-        text = "\n\n".join(f"[{n}] {h.chunk.text}" for n, h in enumerate(hits, 1))
-        return Answer(text, sources, hits)
-    return Answer(llm(build_prompt(question, hits)).strip(), sources, hits)
+        return Answer(passages, sources, hits)
+    try:
+        return Answer(llm(build_prompt(question, hits)).strip(), sources, hits)
+    except Exception as exc:  # any provider failure: fall back to the runbook text
+        return Answer(passages, sources, hits, error=f"{type(exc).__name__}: {exc}")
 
 
 def main() -> None:

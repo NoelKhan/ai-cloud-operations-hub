@@ -31,6 +31,9 @@ OpenAI, a local model, or nothing (the default `HashingEmbedder` and extractive 
 
 ### Wiring in OpenAI
 
+Run this from `src/backend/services/runbook_rag/`, where `rag.py` and `runbooks/` are
+(`pip install openai`, and set `OPENAI_API_KEY`).
+
 ```python
 from pathlib import Path
 
@@ -102,7 +105,8 @@ Practice:
 | Qdrant / Weaviate / Milvus | Server or cloud           | Large scale, filtering, hybrid search built in |
 | Pinecone                   | Managed                   | No operations work                             |
 
-FAISS, with its import (`pip install faiss-cpu`):
+FAISS (`pip install faiss-cpu numpy`), continuing from the OpenAI example above, which
+defines `index` and `embed`:
 
 ```python
 import faiss
@@ -118,7 +122,7 @@ faiss_index.add(vectors)
 query = np.asarray(embed([question]), dtype="float32")
 faiss.normalize_L2(query)
 scores, ids = faiss_index.search(query, 4)
-best = [texts[i] for i in ids[0]]
+best = [texts[i] for i in ids[0] if i >= 0]  # FAISS pads with -1 when there are fewer than 4
 faiss.write_index(faiss_index, "runbooks.faiss")
 ```
 
@@ -202,8 +206,9 @@ Evaluate retrieval and generation separately; most bad answers are retrieval mis
   unless evaluation shows the large one helps.
 - **Safety.** Never auto-run commands from an answer. Show the cited runbook and require a
   human to act. Strip secrets from indexed documents.
-- **Fallback.** If the LLM call fails, return the retrieved passages (what `answer` does
-  without an LLM) rather than nothing.
+- **Fallback.** If the LLM call fails, return the retrieved passages rather than
+  nothing. `answer` does this: it catches the error, returns the passages and sets
+  `Answer.error`.
 
 ## Where it goes in the hub
 

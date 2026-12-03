@@ -6,7 +6,7 @@ injected callables, so it runs offline and in tests without an API key.
 
 ```bash
 python rag.py "pods keep getting OOMKilled after a deploy"   # search the sample runbooks
-python -m pytest -q                                          # 14 tests
+python -m pytest -q                                          # 26 tests
 ```
 
 - `rag.py` holds the whole pipeline:
