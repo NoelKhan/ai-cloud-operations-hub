@@ -1,0 +1,2 @@
+# Standard library only. The model calls are injected; see docs/llm/ for the OpenAI wiring:
+#   openai>=1.0

@@ -114,7 +114,8 @@ This roadmap maps **13 weeks** of focused learning that progresses from simple f
 
 ## 🎯 Week 7-8: Optimization Recommendations Engine
 
-Start with [llm/RAG.md](llm/RAG.md) and the working pipeline in
+Start with the [LLM notes](llm/README.md) (RAG, function calling, prompting, evaluation)
+and the working pipeline in
 [`src/backend/services/runbook_rag`](../src/backend/services/runbook_rag/).
 
 ### Learning Goals

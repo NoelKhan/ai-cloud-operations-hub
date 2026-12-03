@@ -3,7 +3,8 @@
 Notes for the LLM phase of the [roadmap](../3MONTH_ROADMAP.md): week 7-8 (recommendations
 engine) and week 9-10 (runbook generation and knowledge-base search). The working code is
 [`src/backend/services/runbook_rag`](../../src/backend/services/runbook_rag/), a
-dependency-free pipeline over incident runbooks with tests.
+dependency-free pipeline over incident runbooks with tests. The other LLM pages
+(function calling, prompting, evaluation) are listed in [README.md](README.md).
 
 ## Why RAG here
 
@@ -193,6 +194,8 @@ Evaluate retrieval and generation separately; most bad answers are retrieval mis
 - Start with 30-50 real questions from past incidents. Add every bad answer as a test case.
 - The parametrised `test_search_finds_the_right_runbook` in `runbook_rag/tests` is the
   hit-rate-at-1 check in miniature.
+- [EVALUATION.md](EVALUATION.md) has the code: retrieval metrics for CI and an LLM judge
+  with a strict output format (`llm_toolkit/evaluation.py`).
 - RAGAS, DeepEval and LangSmith automate the LLM-as-judge metrics. Fix the judge model
   and prompt so scores are comparable between runs.
 
