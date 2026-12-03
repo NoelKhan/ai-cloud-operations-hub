@@ -198,7 +198,11 @@ class ToolRegistry:
     def call(self, name: str, arguments: Any, call_id: str = "") -> ToolResult:
         """Run one tool call. Errors come back as results for the model to see (it can
         correct the arguments), never as exceptions. A tool that needs approval doesn't
-        run: the result is pending and carries the ``approval_id`` for ``approve``."""
+        run: the result is pending and carries the ``approval_id`` for ``approve``.
+
+        The id is a hash of the tool name and arguments, so identical requests share one
+        pending entry: the latest ``call_id`` wins, and one approval runs the action once.
+        """
         tool = self.tools.get(name)
         if tool is None:
             return ToolResult(call_id, name, json.dumps({"error": f"unknown tool {name!r}"}), ok=False)
