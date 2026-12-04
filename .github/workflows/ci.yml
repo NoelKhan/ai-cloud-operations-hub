@@ -26,7 +26,13 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: bash .github/scripts/check-project.sh
+      - run: bash ci/run.sh --fast
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-report-check
+          path: .ci/
+          if-no-files-found: ignore
 
   compose:
     name: Docker Compose smoke test
@@ -35,4 +41,10 @@ jobs:
     needs: check
     steps:
       - uses: actions/checkout@v7
-      - run: bash .github/scripts/smoke.sh
+      - run: STAGES=services bash ci/run.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-report-compose
+          path: .ci/
+          if-no-files-found: ignore

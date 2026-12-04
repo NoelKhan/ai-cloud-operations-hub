@@ -18,6 +18,7 @@ dir="$root/$project"
 cd "$dir" || exit 2
 
 dry=${DRY_RUN:-0}
+PY=$(command -v python3 || command -v python) || { echo "no python3 or python on PATH" >&2; exit 2; }
 export CI=true
 failures=()
 ran=0
@@ -122,7 +123,8 @@ done
 
 # --- Python ----------------------------------------------------------------
 if [ -n "$(tracked '*.py' | head -1)" ]; then
-    run "python syntax" "$dir" bash -c "git ls-files -z -- '*.py' | xargs -0 python -m py_compile"
+    # shellcheck disable=SC2016  # $1 is expanded by the inner bash on purpose
+    run "python syntax" "$dir" bash -c 'git ls-files -z -- "*.py" | xargs -0 "$1" -m py_compile' _ "$PY"
     # Tests run per unit: the nearest folder (up to the project root) with its
     # own requirements.txt or pyproject.toml. Each unit gets a fresh virtualenv
     # with only its own dependencies, like a standalone repo's CI.
@@ -172,7 +174,7 @@ if [ -n "$(tracked '*.py' | head -1)" ]; then
                 args+=("--ignore=${other#"$unit"/}")
             fi
         done <<< "$py_units"
-        run "python venv ($unit)" "$udir" python -m venv --clear "$venv"
+        run "python venv ($unit)" "$udir" "$PY" -m venv --clear "$venv"
         if [ -f "$udir/requirements.txt" ]; then
             run "pip install -r requirements.txt ($unit)" "$udir" "$venv/bin/python" -m pip install -q -r requirements.txt pytest
         elif [ -f "$udir/pyproject.toml" ]; then

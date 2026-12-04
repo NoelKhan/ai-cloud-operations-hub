@@ -66,3 +66,6 @@ Thumbs.db
 .claude/
 docs/WEEK_*.md
 !docs/WEEK_1_NOTES.md.example
+
+# Local CI reports
+.ci/
