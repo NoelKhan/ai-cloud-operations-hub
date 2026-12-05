@@ -32,7 +32,8 @@ jobs:
         with:
           name: ci-report-check
           path: .ci/
-          if-no-files-found: ignore
+          include-hidden-files: true
+          if-no-files-found: warn
 
   compose:
     name: Docker Compose smoke test
@@ -47,4 +48,5 @@ jobs:
         with:
           name: ci-report-compose
           path: .ci/
-          if-no-files-found: ignore
+          include-hidden-files: true
+          if-no-files-found: warn
