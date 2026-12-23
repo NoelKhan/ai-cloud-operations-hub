@@ -3,14 +3,14 @@
 # one here when the code starts importing it. Dev tools: requirements-dev.txt.
 
 # Core framework
-fastapi==0.165.0
-uvicorn[standard]==0.55.0
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
 pydantic==2.14.4
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
 
 # AWS integration
-boto3==1.44.13
-botocore==1.44.13
+boto3==1.45.5
+botocore==1.45.5
 
 # HTTP (also needed by fastapi.testclient)
 httpx==0.29.0
@@ -21,7 +21,7 @@ python-dateutil==2.9.0.post0
 
 # Logging & monitoring
 python-json-logger==2.0.7
-prometheus-client==0.26.0
+prometheus-client==0.27.0
 
 # Tests
 pytest==9.2.0
